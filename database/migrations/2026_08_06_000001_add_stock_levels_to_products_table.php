@@ -12,13 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            if (!Schema::hasColumn('products', 'safety_stock')) {
-                $table->integer('safety_stock')->default(10)->after('status');
-            }
-            if (!Schema::hasColumn('products', 'reorder_level')) {
-                $table->integer('reorder_level')->default(40)->after('safety_stock');
-            }
-        });
+    $table->integer('reorder_level')->default(0)->after('status');
+    $table->integer('safety_stock')->default(0)->after('reorder_level');
+});
     }
 
     /**
@@ -26,13 +22,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
-            if (Schema::hasColumn('products', 'safety_stock')) {
-                $table->dropColumn('safety_stock');
-            }
-            if (Schema::hasColumn('products', 'reorder_level')) {
-                $table->dropColumn('reorder_level');
-            }
-        });
+   Schema::table('products', function (Blueprint $table) {
+    $table->dropColumn(['reorder_level', 'safety_stock']);
+});
     }
 };

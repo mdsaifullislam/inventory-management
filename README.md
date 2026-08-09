@@ -11,13 +11,17 @@ A modern, full-featured web application built on **Laravel 13**, **Tailwind CSS*
 
 ## 🚀 Key Features
 
-*   **📊 Interactive Dashboard**: Displays key inventory metrics (total products, warehouses, categories, and item types), visual breakdown of products per item type, and a table of the latest products added.
-*   **🏭 Warehouse Management**: Log and track multiple storage facilities with auto-generated unique warehouse codes (e.g., `WH-001`).
+*   **🌐 Public Landing Page**: A responsive, dark-themed guest portal for user registration and demo account login. Logged-in users are automatically redirected straight to the main app dashboard.
+*   **📊 Premium Interactive Dashboard**: Displays key inventory metrics (total products, warehouses, categories, and item types), a visual breakdown of products per item type, and a table of the latest products added.
+*   **📦 Advanced Stock Level Controls & Safety Thresholds**:
+    *   Set **Safety Stock** limits and track **Available Stock** on a per-product basis.
+    *   Shows clear status warning badges when inventory levels drop below safety stock thresholds.
+    *   Enforces role-based permissions: Employees are restricted from checking out items that are below safety stock thresholds, requiring Administrator access.
+*   **🏭 Warehouse/Location Management**: Log and track multiple storage facilities with auto-generated unique warehouse codes (e.g., `WH-001`).
 *   **🏷️ Category & Item Type Management**:
     *   **Categories**: Categorize inventory items (e.g., Laptops, Phones).
     *   **Item Types**: Set up asset classes (e.g., Electronics, Accessories) with custom prefixes.
 *   **⚙️ Dynamic Product Code Generation**: Automatically generates formatted product codes (e.g., `ELEC0001`, `ACC0001`) in real-time on the frontend based on the selected Item Type prefix, enforced securely on the backend model lifecycle.
-*   **📦 Product Directory**: Track product models, brands, serial numbers, purchase price, purchase date, status (e.g., *In Stock*, *Reserved*), and assigned location/category.
 *   **👥 Employee Directory**: CRUD interface for managing employee profiles, departments, designations, and contacts, complete with auto-generated employee IDs (e.g., `EMP-001`).
 *   **📈 Reporting & Data Export**: Review stock distribution across warehouses and categories, and export the entire product inventory as a clean, downloadable CSV file.
 *   **🔒 Security & Authentication**: Robust user registration, login, session management, and profile controls powered by Laravel Breeze.
@@ -27,7 +31,7 @@ A modern, full-featured web application built on **Laravel 13**, **Tailwind CSS*
 ## 🛠️ Technology Stack
 
 *   **Backend**: PHP 8.3+, Laravel 13.x
-*   **Frontend**: Vite, Tailwind CSS, Blade Templates, Vanilla JS
+*   **Frontend**: Vite, Tailwind CSS (Custom Color System & Responsive Design), Alpine.js, Blade Templates, Vanilla JS
 *   **Database**: SQLite (default, configurable to MySQL/PostgreSQL)
 *   **Testing**: PHPUnit
 
@@ -87,14 +91,15 @@ Below is an overview of the key directories in the application:
 │   ├── Http/Controllers/   # Dashboard, Product, Employee, Report, Warehouse, and Category controllers
 │   └── Models/             # Eloquent Models (Product, Employee, Warehouse, Category, ItemType, User)
 ├── database/
-│   ├── migrations/         # Database table definitions
+│   ├── migrations/         # Database table definitions (including stock levels & safety thresholds)
 │   └── seeders/            # Sample data seeds for testing and development
 ├── resources/
 │   ├── js/                 # Javascript assets (real-time product code generation logic, etc.)
+│   ├── css/                # Global style sheets (Tailwind config entry)
 │   └── views/              # Blade layouts, components, and views
 ├── routes/
 │   ├── auth.php            # Laravel Breeze authentication routes
-│   └── web.php             # Web controller routes (under auth middleware)
+│   └── web.php             # Web controller routes (with guests landing page and auth group)
 └── tests/
     ├── Feature/            # Integration and feature tests (Employee, Inventory, ItemType)
     └── Unit/               # Basic unit tests

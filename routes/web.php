@@ -10,10 +10,14 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->group(function () {
-    Route::get('/', function () {
+Route::get('/', function () {
+    if (auth()->check()) {
         return redirect()->route('dashboard');
-    });
+    }
+    return view('landing');
+});
+
+Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

@@ -246,4 +246,70 @@ class ProductController extends Controller
 
         return redirect()->route('products.index')->with('success', 'Employee assigned to product successfully.');
     }
+
+    public function requestableIndex(Request $request)
+    {
+        $products = Product::query()
+            ->with(['warehouse', 'category', 'itemType'])
+            ->whereIn('status', ['Available', 'In Stock'])
+            ->whereNull('employee_id')
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->get('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('product_code', 'like', "%{$search}%")
+                      ->orWhere('name', 'like', "%{$search}%")
+                      ->orWhere('brand', 'like', "%{$search}%")
+                      ->orWhere('model', 'like', "%{$search}%");
+                });
+            })
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('products.requestable', compact('products'));
+    }
+
+    public function requestProduct(Request $request, Product $product)
+    {
+        if (!in_array($product->status, ['Available', 'In Stock']) || $product->employee_id) {
+            return redirect()->back()->with('error', 'This asset is not available for request.');
+        }
+
+        $existingRequest = \App\Models\ProductRequest::where('product_id', $product->id)
+            ->where('user_id', auth()->id())
+            ->where('status', 'Pending')
+            ->first();
+
+        if ($existingRequest) {
+            return redirect()->back()->with('error', 'You already have a pending request for this product.');
+        }
+
+        \App\Models\ProductRequest::create([
+            'product_id' => $product->id,
+            'user_id' => auth()->id(),
+            'status' => 'Pending',
+            'notes' => $request->get('notes'),
+        ]);
+
+        return redirect()->route('products.my-requests')->with('success', 'Asset request submitted successfully.');
+    }
+
+    public function myAssetsIndex()
+    {
+        $employee = auth()->user()->employee;
+        $products = $employee 
+            ? Product::where('employee_id', $employee->id)->with(['category', 'warehouse'])->paginate(15)
+            : collect();
+
+        return view('products.my_assets', compact('products'));
+    }
+
+    public function myRequestsIndex()
+    {
+        $requests = \App\Models\ProductRequest::where('user_id', auth()->id())
+            ->with(['product.category', 'product.warehouse'])
+            ->latest()
+            ->paginate(15);
+
+        return view('products.my_requests', compact('requests'));
+    }
 }

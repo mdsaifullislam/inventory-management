@@ -12,6 +12,33 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->isEmployee()) {
+            $employee = auth()->user()->employee;
+            $assignedCount = $employee ? Product::where('employee_id', $employee->id)->count() : 0;
+            $pendingRequestsCount = \App\Models\ProductRequest::where('user_id', auth()->id())->where('status', 'Pending')->count();
+            $approvedRequestsCount = \App\Models\ProductRequest::where('user_id', auth()->id())->where('status', 'Approved')->count();
+            $requestableCount = Product::whereIn('status', ['Available', 'In Stock'])->whereNull('employee_id')->count();
+
+            $recentRequests = \App\Models\ProductRequest::where('user_id', auth()->id())
+                ->with(['product.category', 'product.warehouse'])
+                ->latest()
+                ->take(5)
+                ->get();
+
+            $recentAssigned = $employee 
+                ? Product::where('employee_id', $employee->id)->with(['category', 'warehouse'])->latest()->take(5)->get()
+                : collect();
+
+            return view('dashboard_employee', compact(
+                'assignedCount', 
+                'pendingRequestsCount', 
+                'approvedRequestsCount', 
+                'requestableCount', 
+                'recentRequests', 
+                'recentAssigned'
+            ));
+        }
+
         // 1. Assets (hardware: all products except licenses, accessories, consumables, components)
         $assetsCount = Product::where(function ($query) {
             $query->whereNull('category_id')

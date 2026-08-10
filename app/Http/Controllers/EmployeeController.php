@@ -40,9 +40,18 @@ class EmployeeController extends Controller
 
     public function store(StoreEmployeeRequest $request)
     {
-        Employee::create($request->validated());
+        $validated = $request->validated();
+        
+        $employee = Employee::create($validated);
 
-        return redirect()->route('employees.index')->with('success', 'Employee created successfully.');
+        \App\Models\User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
+            'role' => 'employee',
+        ]);
+
+        return redirect()->route('employees.index')->with('success', 'Employee registered successfully.');
     }
 
     public function show(Employee $employee)
@@ -54,17 +63,34 @@ class EmployeeController extends Controller
     {
         $assignedProducts = $employee->products()->with(['category', 'warehouse'])->get();
         
+        $availableProducts = \App\Models\Product::whereNull('employee_id')
+            ->whereIn('status', ['Available', 'In Stock'])
+            ->orderBy('name')
+            ->get();
+        
         $user = \App\Models\User::where('email', $employee->email)->first();
         $requests = $user 
             ? \App\Models\ProductRequest::where('user_id', $user->id)->with('product')->latest()->get() 
             : collect();
 
-        return view('employees.edit', compact('employee', 'assignedProducts', 'requests'));
+        return view('employees.edit', compact('employee', 'assignedProducts', 'requests', 'availableProducts'));
     }
 
     public function update(UpdateEmployeeRequest $request, Employee $employee)
     {
+        $oldEmail = $employee->email;
         $employee->update($request->validated());
+
+        if ($oldEmail !== $employee->email) {
+            \App\Models\User::where('email', $oldEmail)->update([
+                'name' => $employee->name,
+                'email' => $employee->email,
+            ]);
+        } else {
+            \App\Models\User::where('email', $employee->email)->update([
+                'name' => $employee->name,
+            ]);
+        }
 
         return redirect()->route('employees.index')->with('success', 'Employee updated successfully.');
     }
@@ -75,6 +101,7 @@ class EmployeeController extends Controller
             return redirect()->route('employees.index')->with('error', 'Cannot delete employee because they have assigned products.');
         }
 
+        \App\Models\User::where('email', $employee->email)->delete();
         $employee->delete();
 
         return redirect()->route('employees.index')->with('success', 'Employee deleted successfully.');

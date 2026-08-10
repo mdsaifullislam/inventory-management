@@ -51,8 +51,23 @@
                         <input type="text" name="phone" value="{{ old('phone') }}" placeholder="e.g. +1 555-0199" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
                     </div>
                 </div>
+                
+                <!-- Login Credentials -->
+                <div class="border-t border-gray-150 dark:border-gray-700/60 pt-4 mt-6">
+                    <h3 class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-4">Login Credentials</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Password *</label>
+                            <input type="password" name="password" placeholder="••••••••" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Confirm Password *</label>
+                            <input type="password" name="password_confirmation" placeholder="••••••••" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition" required>
+                        </div>
+                    </div>
+                </div>
 
-                <div class="flex items-center gap-3 border-t border-gray-100 dark:border-gray-700/60 pt-4 mt-6">
+                <div class="flex items-center gap-3 border-t border-gray-150 dark:border-gray-700/60 pt-4 mt-6">
                     <button type="submit" class="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-5 py-2.5 transition shadow-sm">
                         Save Employee
                     </button>

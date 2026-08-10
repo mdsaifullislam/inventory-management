@@ -20,6 +20,16 @@
         </x-card>
     @endif
 
+    <!-- Success & Error Alerts -->
+    <div class="space-y-4 mb-6">
+        @if (session('success'))
+            <x-alert type="success" :message="session('success')" />
+        @endif
+        @if (session('error'))
+            <x-alert type="error" :message="session('error')" />
+        @endif
+    </div>
+
     <div class="max-w-2xl">
         <form action="{{ route('employees.update', $employee) }}" method="POST">
             @csrf
@@ -67,6 +77,43 @@
 
     <!-- Assigned Assets & Request History -->
     <div class="mt-8 space-y-6">
+        <!-- Assign New Asset -->
+        <x-card title="Assign New Asset">
+            <form action="" method="POST" id="assign-asset-form" class="flex flex-col md:flex-row md:items-end gap-4">
+                @csrf
+                @method('PATCH')
+                <div class="flex-1">
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Select Asset to Assign</label>
+                    <select name="product_id" id="product_id_select" required class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
+                        <option value="">-- Choose an Available Asset --</option>
+                        @foreach ($availableProducts as $prod)
+                            <option value="{{ $prod->id }}" data-action="{{ route('products.assign', $prod) }}">
+                                {{ $prod->name }} ({{ $prod->product_code }}) - {{ $prod->category?->name ?? 'No Category' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <input type="hidden" name="employee_id" value="{{ $employee->id }}">
+                <input type="hidden" name="redirect_to" value="{{ route('employees.edit', $employee) }}">
+                <button type="submit" class="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-5 py-2.5 transition shadow-sm h-[42px] flex items-center justify-center">
+                    Assign Asset
+                </button>
+            </form>
+            <script>
+                document.getElementById('assign-asset-form').addEventListener('submit', function(e) {
+                    var select = document.getElementById('product_id_select');
+                    var selectedOption = select.options[select.selectedIndex];
+                    var actionUrl = selectedOption ? selectedOption.getAttribute('data-action') : null;
+                    if (actionUrl) {
+                        this.action = actionUrl;
+                    } else {
+                        e.preventDefault();
+                        alert('Please select a valid asset.');
+                    }
+                });
+            </script>
+        </x-card>
+
         <!-- Assigned Assets -->
         <x-card title="Assigned Assets" bodyClass="p-0">
             <div class="overflow-x-auto">
@@ -78,6 +125,7 @@
                             <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Category</th>
                             <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Location</th>
                             <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Status</th>
+                            <th class="px-5 py-3 text-right text-xs uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-150 dark:divide-gray-700 bg-white dark:bg-gray-800 text-gray-660 dark:text-gray-300">
@@ -100,10 +148,19 @@
                                         {{ $asset->status }}
                                     </span>
                                 </td>
+                                <td class="px-5 py-3.5 text-right text-xs font-bold whitespace-nowrap">
+                                    <form action="{{ route('products.assign', $asset) }}" method="POST" class="inline" onsubmit="return confirm('Unassign this asset from the employee?');">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="employee_id" value="">
+                                        <input type="hidden" name="redirect_to" value="{{ route('employees.edit', $employee) }}">
+                                        <button type="submit" class="text-red-650 dark:text-red-400 hover:underline">Unassign</button>
+                                    </form>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-6 text-center text-gray-450 dark:text-gray-400">
+                                <td colspan="6" class="px-5 py-6 text-center text-gray-450 dark:text-gray-400">
                                     No assets currently assigned to this employee.
                                 </td>
                             </tr>

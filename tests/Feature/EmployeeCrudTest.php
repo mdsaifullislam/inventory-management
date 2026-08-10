@@ -48,12 +48,19 @@ class EmployeeCrudTest extends TestCase
                 'designation' => 'Recruiter',
                 'email' => 'jane.smith@example.com',
                 'phone' => '+0987654321',
+                'password' => 'password',
+                'password_confirmation' => 'password',
             ]);
 
         $response->assertRedirect(route('employees.index'));
         $this->assertDatabaseHas('employees', [
             'employee_id' => 'EMP-002',
             'name' => 'Jane Smith',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Jane Smith',
+            'email' => 'jane.smith@example.com',
+            'role' => 'employee',
         ]);
     }
 
@@ -77,6 +84,8 @@ class EmployeeCrudTest extends TestCase
                 'department' => 'Construction',
                 'designation' => 'Builder',
                 'email' => 'bob@example.com',
+                'password' => 'password',
+                'password_confirmation' => 'password',
             ]);
 
         $response->assertSessionHasErrors(['employee_id', 'email']);

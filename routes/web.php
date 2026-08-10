@@ -31,8 +31,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/products/{product}/request', [ProductController::class, 'requestProduct'])->name('products.request');
     Route::get('/my-assets', [ProductController::class, 'myAssetsIndex'])->name('products.my-assets');
     Route::get('/my-requests', [ProductController::class, 'myRequestsIndex'])->name('products.my-requests');
-    Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
-
     // Admin only routes
     Route::middleware(['admin'])->group(function () {
         Route::resource('warehouses', WarehouseController::class);
@@ -57,6 +55,8 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/requests/{productRequest}/approve', [\App\Http\Controllers\ProductRequestController::class, 'approve'])->name('requests.approve');
         Route::patch('/requests/{productRequest}/reject', [\App\Http\Controllers\ProductRequestController::class, 'reject'])->name('requests.reject');
     });
+
+    Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 });
 
 require __DIR__.'/auth.php';

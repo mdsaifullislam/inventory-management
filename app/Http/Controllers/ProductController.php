@@ -244,7 +244,13 @@ class ProductController extends Controller
             'employee_id' => $request->get('employee_id')
         ]);
 
-        return redirect()->route('products.index')->with('success', 'Employee assigned to product successfully.');
+        $msg = $request->get('employee_id') ? 'Employee assigned to product successfully.' : 'Product unassigned successfully.';
+
+        if ($request->filled('redirect_to')) {
+            return redirect($request->get('redirect_to'))->with('success', $msg);
+        }
+
+        return redirect()->route('products.index')->with('success', $msg);
     }
 
     public function requestableIndex(Request $request)

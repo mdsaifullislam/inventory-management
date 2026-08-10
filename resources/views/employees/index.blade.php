@@ -62,7 +62,9 @@
                                 {{ $employee->employee_id }}
                             </td>
                             <td class="px-5 py-3.5 font-semibold text-gray-900 dark:text-white">
-                                {{ $employee->name }}
+                                <a href="{{ route('employees.edit', $employee) }}" class="hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition">
+                                    {{ $employee->name }}
+                                </a>
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap">
                                 <span class="rounded-lg bg-blue-50 dark:bg-blue-950/30 text-blue-750 dark:text-blue-300 border border-blue-100 dark:border-blue-900/60 px-2.5 py-0.5 text-xs font-semibold">

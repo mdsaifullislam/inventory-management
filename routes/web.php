@@ -54,12 +54,14 @@ Route::middleware(['auth'])->group(function () {
         
         // Admin Asset Requests management
         Route::get('/requests', [\App\Http\Controllers\ProductRequestController::class, 'index'])->name('requests.index');
-        Route::patch('/requests/{request}/approve', [\App\Http\Controllers\ProductRequestController::class, 'approve'])->name('requests.approve');
-        Route::patch('/requests/{request}/reject', [\App\Http\Controllers\ProductRequestController::class, 'reject'])->name('requests.reject');
+        Route::patch('/requests/{productRequest}/approve', [\App\Http\Controllers\ProductRequestController::class, 'approve'])->name('requests.approve');
+        Route::patch('/requests/{productRequest}/reject', [\App\Http\Controllers\ProductRequestController::class, 'reject'])->name('requests.reject');
     });
 });
 
 require __DIR__.'/auth.php';
+
+
 
 
 

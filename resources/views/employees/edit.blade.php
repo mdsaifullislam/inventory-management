@@ -64,4 +64,97 @@
             </x-card>
         </form>
     </div>
+
+    <!-- Assigned Assets & Request History -->
+    <div class="mt-8 space-y-6">
+        <!-- Assigned Assets -->
+        <x-card title="Assigned Assets" bodyClass="p-0">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-250 dark:divide-gray-700 text-sm">
+                    <thead class="bg-gray-50/60 dark:bg-gray-800/40 text-gray-500 dark:text-gray-400 font-semibold">
+                        <tr>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Asset Tag</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Asset Name</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Category</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Location</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-150 dark:divide-gray-700 bg-white dark:bg-gray-800 text-gray-660 dark:text-gray-300">
+                        @forelse ($assignedProducts as $asset)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-gray-750/30 transition">
+                                <td class="px-5 py-3.5 font-mono text-xs font-bold text-gray-500 dark:text-gray-400">
+                                    {{ $asset->product_code }}
+                                </td>
+                                <td class="px-5 py-3.5 font-bold text-gray-900 dark:text-white">
+                                    {{ $asset->name }}
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    {{ $asset->category?->name ?: '-' }}
+                                </td>
+                                <td class="px-5 py-3.5 text-xs">
+                                    {{ $asset->warehouse?->name ?: '-' }}
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+                                        {{ $asset->status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-5 py-6 text-center text-gray-450 dark:text-gray-400">
+                                    No assets currently assigned to this employee.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-card>
+
+        <!-- Request History -->
+        <x-card title="Asset Request History" bodyClass="p-0">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-250 dark:divide-gray-700 text-sm">
+                    <thead class="bg-gray-50/60 dark:bg-gray-800/40 text-gray-500 dark:text-gray-400 font-semibold">
+                        <tr>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Date</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Asset Item</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Status</th>
+                            <th class="px-5 py-3 text-left text-xs uppercase tracking-wider">Notes / Justification</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-150 dark:divide-gray-700 bg-white dark:bg-gray-800 text-gray-660 dark:text-gray-300">
+                        @forelse ($requests as $req)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-gray-750/30 transition">
+                                <td class="px-5 py-3.5 text-xs text-gray-400 whitespace-nowrap">
+                                    {{ $req->created_at->format('M d, Y h:i A') }}
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <div class="font-bold text-gray-950 dark:text-white">{{ $req->product->name }}</div>
+                                    <div class="text-2xs font-mono text-gray-450 mt-0.5">{{ $req->product->product_code }}</div>
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider
+                                        {{ $req->status === 'Approved' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : ($req->status === 'Rejected' ? 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300') }}">
+                                        {{ $req->status }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-xs text-gray-450 dark:text-gray-400 max-w-sm truncate" title="{{ $req->notes }}">
+                                    {{ $req->notes ?: '-' }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-6 text-center text-gray-450 dark:text-gray-400">
+                                    No requests found for this employee.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-card>
+    </div>
 </x-app-layout>

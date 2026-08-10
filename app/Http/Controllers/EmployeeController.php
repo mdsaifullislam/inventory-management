@@ -47,12 +47,19 @@ class EmployeeController extends Controller
 
     public function show(Employee $employee)
     {
-        return view('employees.edit', compact('employee'));
+        return $this->edit($employee);
     }
 
     public function edit(Employee $employee)
     {
-        return view('employees.edit', compact('employee'));
+        $assignedProducts = $employee->products()->with(['category', 'warehouse'])->get();
+        
+        $user = \App\Models\User::where('email', $employee->email)->first();
+        $requests = $user 
+            ? \App\Models\ProductRequest::where('user_id', $user->id)->with('product')->latest()->get() 
+            : collect();
+
+        return view('employees.edit', compact('employee', 'assignedProducts', 'requests'));
     }
 
     public function update(UpdateEmployeeRequest $request, Employee $employee)

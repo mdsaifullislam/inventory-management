@@ -41,6 +41,8 @@ class Product extends Model
     protected $casts = [
         'purchase_date' => 'date',
         'custom_fields' => 'array',
+        'quantity' => 'integer',
+        'is_consumable' => 'boolean',
     ];
 
     protected $fillable = [
@@ -62,6 +64,8 @@ class Product extends Model
         'image_path',
         'employee_id',
         'custom_fields',
+        'quantity',
+        'is_consumable',
     ];
 
     public function warehouse()
@@ -91,8 +95,9 @@ class Product extends Model
 
     public function getAvailableStockCountAttribute(): int
     {
-        return static::where('name', $this->name)
+        return static::where('item_type_id', $this->item_type_id)
             ->whereIn('status', ['Available', 'In Stock'])
-            ->count();
+            ->whereNull('employee_id')
+            ->sum('quantity');
     }
 }

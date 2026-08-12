@@ -72,13 +72,34 @@
                                     </div>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <div class="font-semibold text-gray-900 dark:text-white">{{ $req->product->name }}</div>
-                                    <div class="text-2xs text-gray-400 font-mono">{{ $req->product->product_code }}</div>
+                                    @if ($req->product)
+                                        <div class="font-semibold text-gray-900 dark:text-white">
+                                            {{ $req->product->name }}
+                                            @if ($req->product->is_consumable)
+                                                <span class="block text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5">Requested Qty: {{ $req->requested_quantity }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-2xs text-gray-400 font-mono">{{ $req->product->product_code }}</div>
+                                    @else
+                                        <div class="font-bold text-purple-700 dark:text-purple-400">
+                                            [Unlisted] {{ $req->requested_product_name }}
+                                            <span class="block text-xs text-purple-600 dark:text-purple-300 font-semibold mt-0.5">Requested Qty: {{ $req->requested_quantity }}</span>
+                                        </div>
+                                        @if($req->requested_product_description)
+                                            <div class="text-xs text-gray-450 dark:text-gray-400 font-sans italic border-l-2 border-purple-300 pl-2 mt-1">
+                                                {{ $req->requested_product_description }}
+                                            </div>
+                                        @endif
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4">
-                                    @if ($req->product->category)
+                                    @if ($req->product && $req->product->category)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
                                             {{ $req->product->category->name }}
+                                        </span>
+                                    @elseif (!$req->product)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-105 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300">
+                                            Unlisted
                                         </span>
                                     @else
                                         <span class="text-gray-400">-</span>
@@ -95,13 +116,22 @@
                                 </td>
                                 <td class="px-5 py-4 text-right whitespace-nowrap">
                                     @if ($req->status === 'Pending')
-                                        <div class="flex justify-end gap-2">
+                                        <div class="flex justify-end gap-2 items-center">
+                                            @if(!$req->product)
+                                                <a 
+                                                    href="{{ route('products.create', ['name' => $req->requested_product_name]) }}"
+                                                    class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm inline-flex items-center"
+                                                    target="_blank"
+                                                >
+                                                    Add to Product List
+                                                </a>
+                                            @endif
                                             <button 
                                                 @click="
                                                     modalAction = '{{ route('requests.approve', $req) }}';
                                                     modalTitle = 'Approve Request';
                                                     notesLabel = 'Approval Notes (e.g. Serial checked out, shipping details)';
-                                                    productName = '{{ addslashes($req->product->name) }}';
+                                                    productName = '{{ addslashes($req->product ? $req->product->name : $req->requested_product_name) }}';
                                                     requesterName = '{{ addslashes($req->user->employee?->name ?: $req->user->name) }}';
                                                     openModal = true;
                                                 "
@@ -114,7 +144,7 @@
                                                     modalAction = '{{ route('requests.reject', $req) }}';
                                                     modalTitle = 'Reject Request';
                                                     notesLabel = 'Rejection Reason (this will be visible to the requester)';
-                                                    productName = '{{ addslashes($req->product->name) }}';
+                                                    productName = '{{ addslashes($req->product ? $req->product->name : $req->requested_product_name) }}';
                                                     requesterName = '{{ addslashes($req->user->employee?->name ?: $req->user->name) }}';
                                                     openModal = true;
                                                 "

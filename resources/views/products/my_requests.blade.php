@@ -35,13 +35,32 @@
                                 {{ $req->created_at->format('M d, Y h:i A') }}
                             </td>
                             <td class="px-5 py-4 font-mono font-bold text-gray-900 dark:text-white">
-                                {{ $req->product->product_code }}
+                                @if($req->product)
+                                    {{ $req->product->product_code }}
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300">
+                                        unlisted
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-5 py-4 font-bold text-gray-900 dark:text-white">
-                                {{ $req->product->name }}
+                                @if($req->product)
+                                    {{ $req->product->name }}
+                                    @if ($req->product->is_consumable)
+                                        <span class="block text-xs text-gray-500 dark:text-gray-450 font-normal mt-0.5">Qty: {{ $req->requested_quantity }}</span>
+                                    @endif
+                                @else
+                                    {{ $req->requested_product_name }}
+                                    <span class="block text-xs text-gray-500 dark:text-gray-450 font-normal mt-0.5">Qty: {{ $req->requested_quantity }}</span>
+                                    @if($req->requested_product_description)
+                                        <div class="text-xs text-gray-405 dark:text-gray-400 font-medium mt-1 font-sans italic border-l-2 border-purple-300 pl-2">
+                                            {{ $req->requested_product_description }}
+                                        </div>
+                                    @endif
+                                @endif
                             </td>
                             <td class="px-5 py-4">
-                                @if ($req->product->category)
+                                @if ($req->product && $req->product->category)
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
                                         {{ $req->product->category->name }}
                                     </span>

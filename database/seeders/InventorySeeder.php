@@ -56,7 +56,7 @@ class InventorySeeder extends Seeder
                 'status' => 'In Stock',
                 'purchase_date' => now()->subMonth(),
                 'purchase_price' => 1250000,
-                'created_by' => 1,
+                'created_by' => \App\Models\User::first()?->id ?? 1,
             ]
         );
 
@@ -74,7 +74,7 @@ class InventorySeeder extends Seeder
                 'status' => 'Reserved',
                 'purchase_date' => now()->subWeeks(2),
                 'purchase_price' => 800000,
-                'created_by' => 1,
+                'created_by' => \App\Models\User::first()?->id ?? 1,
             ]
         );
     }

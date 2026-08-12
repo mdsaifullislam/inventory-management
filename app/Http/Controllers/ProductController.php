@@ -77,14 +77,23 @@ class ProductController extends Controller
     {
         $validated = $request->validated();
         $validated['created_by'] = auth()->id();
+        $validated['is_consumable'] = $request->boolean('is_consumable');
+        if (!$validated['is_consumable']) {
+            $validated['quantity'] = 1;
+        } else {
+            $validated['quantity'] = isset($validated['quantity']) ? (int) $validated['quantity'] : 1;
+        }
 
         if (auth()->check() && auth()->user()->isEmployee() && !empty($validated['employee_id'])) {
             $safetyStock = isset($validated['safety_stock']) ? (int) $validated['safety_stock'] : 10;
-            $availableCount = Product::where('name', $validated['name'])
+            $itemTypeId = isset($validated['item_type_id']) ? (int) $validated['item_type_id'] : null;
+            $availableCount = Product::where('item_type_id', $itemTypeId)
                 ->whereIn('status', ['Available', 'In Stock'])
-                ->count();
+                ->whereNull('employee_id')
+                ->sum('quantity');
             if ($availableCount <= $safetyStock) {
-                return redirect()->back()->withInput()->with('error', "Cannot assign product. Available stock for '{$validated['name']}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
+                $itemTypeName = ItemType::find($itemTypeId)?->name ?? 'this item';
+                return redirect()->back()->withInput()->with('error', "Cannot assign product. Available stock for '{$itemTypeName}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
             }
         }
         
@@ -135,12 +144,20 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, Product $product)
     {
         $validated = $request->validated();
+        $validated['is_consumable'] = $request->boolean('is_consumable');
+        if (!$validated['is_consumable']) {
+            $validated['quantity'] = 1;
+        } else {
+            $validated['quantity'] = isset($validated['quantity']) ? (int) $validated['quantity'] : 1;
+        }
 
         if (auth()->check() && auth()->user()->isEmployee() && !empty($validated['employee_id']) && $product->employee_id != $validated['employee_id']) {
             $safetyStock = isset($validated['safety_stock']) ? (int) $validated['safety_stock'] : ($product->safety_stock ?? 10);
-            $availableCount = Product::where('name', $validated['name'] ?? $product->name)
+            $itemTypeId = isset($validated['item_type_id']) ? (int) $validated['item_type_id'] : $product->item_type_id;
+            $availableCount = Product::where('item_type_id', $itemTypeId)
                 ->whereIn('status', ['Available', 'In Stock'])
-                ->count();
+                ->whereNull('employee_id')
+                ->sum('quantity');
             if ($availableCount <= $safetyStock) {
                 return redirect()->back()->withInput()->with('error', "Cannot assign product. Available stock is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
             }
@@ -228,23 +245,91 @@ class ProductController extends Controller
     {
         $request->validate([
             'employee_id' => ['nullable', 'exists:employees,id'],
+            'assign_quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        if (auth()->check() && auth()->user()->isEmployee() && $request->filled('employee_id')) {
-            $safetyStock = $product->safety_stock ?? 10;
-            $availableCount = Product::where('name', $product->name)
-                ->whereIn('status', ['Available', 'In Stock'])
-                ->count();
-            if ($availableCount <= $safetyStock) {
-                return redirect()->route('products.index')->with('error', "Cannot assign product. Available stock for '{$product->name}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
+        $employeeId = $request->get('employee_id');
+
+        if ($employeeId) {
+            // Assigning the asset
+            if (auth()->check() && auth()->user()->isEmployee()) {
+                $safetyStock = $product->safety_stock ?? 10;
+                $availableCount = Product::where('item_type_id', $product->item_type_id)
+                    ->whereIn('status', ['Available', 'In Stock'])
+                    ->whereNull('employee_id')
+                    ->sum('quantity');
+                if ($availableCount <= $safetyStock) {
+                    $itemTypeName = $product->itemType?->name ?? 'this item';
+                    return redirect()->back()->with('error', "Cannot assign product. Available stock for '{$itemTypeName}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
+                }
             }
+
+            if ($product->is_consumable) {
+                $assignQty = (int) $request->get('assign_quantity', 1);
+                if ($assignQty > $product->quantity) {
+                    return redirect()->back()->with('error', "Cannot assign more than available quantity ({$product->quantity}).");
+                }
+
+                if ($assignQty < $product->quantity) {
+                    // Decrement current product quantity
+                    $product->decrement('quantity', $assignQty);
+
+                    // Replicate the product for assignment
+                    $assignedProduct = $product->replicate();
+                    $assignedProduct->product_code = $this->generateProductCode(
+                        $product->item_type_id,
+                        $product->category_id
+                    );
+                    $assignedProduct->quantity = $assignQty;
+                    $assignedProduct->status = 'Assigned';
+                    $assignedProduct->employee_id = $employeeId;
+                    $assignedProduct->save();
+
+                    $msg = 'Employee assigned to product successfully.';
+                } else {
+                    // $assignQty == $product->quantity
+                    $product->update([
+                        'status' => 'Assigned',
+                        'employee_id' => $employeeId
+                    ]);
+                    $msg = 'Employee assigned to product successfully.';
+                }
+            } else {
+                $product->update([
+                    'status' => 'Assigned',
+                    'employee_id' => $employeeId
+                ]);
+                $msg = 'Employee assigned to product successfully.';
+            }
+        } else {
+            // Unassigning the asset
+            if ($product->is_consumable) {
+                // Find matching available consumable to merge back
+                $availableProduct = Product::where('warehouse_id', $product->warehouse_id)
+                    ->where('category_id', $product->category_id)
+                    ->where('item_type_id', $product->item_type_id)
+                    ->where('is_consumable', true)
+                    ->whereNull('employee_id')
+                    ->whereIn('status', ['Available', 'In Stock'])
+                    ->first();
+
+                if ($availableProduct) {
+                    $availableProduct->increment('quantity', $product->quantity);
+                    $product->delete();
+                } else {
+                    $product->update([
+                        'employee_id' => null,
+                        'status' => 'Available',
+                    ]);
+                }
+            } else {
+                $product->update([
+                    'employee_id' => null,
+                    'status' => 'Available'
+                ]);
+            }
+            $msg = 'Product unassigned successfully.';
         }
-
-        $product->update([
-            'employee_id' => $request->get('employee_id')
-        ]);
-
-        $msg = $request->get('employee_id') ? 'Employee assigned to product successfully.' : 'Product unassigned successfully.';
 
         if ($request->filled('redirect_to')) {
             return redirect($request->get('redirect_to'))->with('success', $msg);
@@ -257,8 +342,8 @@ class ProductController extends Controller
     {
         $products = Product::query()
             ->with(['warehouse', 'category', 'itemType'])
-            ->whereIn('status', ['Available', 'In Stock'])
-            ->whereNull('employee_id')
+            ->orderByRaw("CASE WHEN status IN ('Available', 'In Stock') AND employee_id IS NULL AND (is_consumable = 0 OR quantity > 0) THEN 0 ELSE 1 END")
+            ->latest('created_at')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->get('search');
                 $query->where(function ($q) use ($search) {
@@ -276,8 +361,17 @@ class ProductController extends Controller
 
     public function requestProduct(Request $request, Product $product)
     {
-        if (!in_array($product->status, ['Available', 'In Stock']) || $product->employee_id) {
-            return redirect()->back()->with('error', 'This asset is not available for request.');
+        $request->validate([
+            'requested_quantity' => ['nullable', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $requestedQty = 1;
+        if ($product->is_consumable) {
+            $requestedQty = (int) $request->get('requested_quantity', 1);
+            if (($product->status === 'Available' || $product->status === 'In Stock') && $product->quantity > 0 && $requestedQty > $product->quantity) {
+                return redirect()->back()->with('error', "Cannot request more than available quantity ({$product->quantity}).");
+            }
         }
 
         $existingRequest = \App\Models\ProductRequest::where('product_id', $product->id)
@@ -294,9 +388,32 @@ class ProductController extends Controller
             'user_id' => auth()->id(),
             'status' => 'Pending',
             'notes' => $request->get('notes'),
+            'requested_quantity' => $requestedQty,
         ]);
 
         return redirect()->route('products.my-requests')->with('success', 'Asset request submitted successfully.');
+    }
+
+    public function requestCustomProduct(Request $request)
+    {
+        $request->validate([
+            'requested_product_name' => ['required', 'string', 'max:255'],
+            'requested_product_description' => ['required', 'string'],
+            'requested_quantity' => ['required', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        \App\Models\ProductRequest::create([
+            'product_id' => null,
+            'user_id' => auth()->id(),
+            'status' => 'Pending',
+            'requested_product_name' => $request->get('requested_product_name'),
+            'requested_product_description' => $request->get('requested_product_description'),
+            'requested_quantity' => $request->get('requested_quantity'),
+            'notes' => $request->get('notes'),
+        ]);
+
+        return redirect()->route('products.my-requests')->with('success', 'Custom item request submitted successfully.');
     }
 
     public function myAssetsIndex()

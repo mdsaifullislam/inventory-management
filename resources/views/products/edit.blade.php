@@ -49,6 +49,16 @@
                             <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Asset / Product Name *</label>
                             <input type="text" name="name" value="{{ old('name', $product->name) }}" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition" required>
                         </div>
+                        <div class="col-span-2 flex flex-col md:flex-row gap-6 mt-2">
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="is_consumable" id="is_consumable_checkbox" value="1" class="rounded border-gray-300 dark:border-gray-700 text-blue-600 focus:ring-blue-500 bg-slate-50 dark:bg-gray-900 h-4.5 w-4.5 transition" @checked(old('is_consumable', $product->is_consumable))>
+                                <span class="ms-2 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Consumable Product (Managed by Quantity)</span>
+                            </label>
+                        </div>
+                        <div class="col-span-2 hidden" id="quantity_container">
+                            <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Quantity *</label>
+                            <input type="number" name="quantity" id="quantity_input" value="{{ old('quantity', $product->quantity ?? 1) }}" min="1" placeholder="e.g. 100" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
+                        </div>
                     </div>
                 </x-card>
 
@@ -268,6 +278,29 @@
             if (categorySelect && licenseFields) {
                 categorySelect.addEventListener('change', toggleLicenseFields);
                 toggleLicenseFields();
+            }
+
+            const isConsumableCheckbox = document.getElementById('is_consumable_checkbox');
+            const quantityContainer = document.getElementById('quantity_container');
+            const quantityInput = document.getElementById('quantity_input');
+            const serialInput = document.querySelector('input[name="serial_number"]');
+
+            function toggleConsumable() {
+                if (isConsumableCheckbox.checked) {
+                    quantityContainer.classList.remove('hidden');
+                    quantityInput.setAttribute('required', 'required');
+                    if (serialInput) {
+                        serialInput.removeAttribute('required');
+                    }
+                } else {
+                    quantityContainer.classList.add('hidden');
+                    quantityInput.removeAttribute('required');
+                }
+            }
+
+            if (isConsumableCheckbox) {
+                isConsumableCheckbox.addEventListener('change', toggleConsumable);
+                toggleConsumable();
             }
         });
     </script>

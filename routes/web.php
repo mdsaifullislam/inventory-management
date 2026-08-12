@@ -10,6 +10,8 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
+
+
 Route::get('/', function () {
     if (auth()->check()) {
         return redirect()->route('dashboard');
@@ -29,6 +31,7 @@ Route::middleware(['auth'])->group(function () {
     // Employee specific product request and view routes
     Route::get('/requestable-assets', [ProductController::class, 'requestableIndex'])->name('products.requestable');
     Route::post('/products/{product}/request', [ProductController::class, 'requestProduct'])->name('products.request');
+    Route::post('/custom-product-request', [ProductController::class, 'requestCustomProduct'])->name('products.request-custom');
     Route::get('/my-assets', [ProductController::class, 'myAssetsIndex'])->name('products.my-assets');
     Route::get('/my-requests', [ProductController::class, 'myRequestsIndex'])->name('products.my-requests');
     // Admin only routes

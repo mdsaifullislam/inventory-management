@@ -107,6 +107,12 @@
                                 @endforeach
                             </select>
                         </div>
+                        @if ($product->is_consumable)
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1.5">Quantity to Assign (Available: {{ $product->quantity }})</label>
+                                <input type="number" name="assign_quantity" min="1" max="{{ $product->quantity }}" value="1" required class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white">
+                            </div>
+                        @endif
                         <div class="flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700/60 pt-4 mt-2">
                             <button type="button" @click="showCheckout = false" class="rounded-xl border border-gray-350 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
                             <button type="submit" class="rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-xs font-semibold shadow-sm">Check Out</button>
@@ -229,6 +235,12 @@
                         <span class="block text-2xs font-bold text-gray-400 uppercase tracking-wider">Asset Name</span>
                         <span class="text-gray-900 dark:text-white font-semibold block mt-1.5">{{ $product->name }}</span>
                     </div>
+                    @if ($product->is_consumable)
+                    <div>
+                        <span class="block text-2xs font-bold text-gray-400 uppercase tracking-wider">Stock Quantity</span>
+                        <span class="text-gray-900 dark:text-white font-bold block mt-1.5">{{ $product->quantity }}</span>
+                    </div>
+                    @endif
                     <div>
                         <span class="block text-2xs font-bold text-gray-400 uppercase tracking-wider">Category</span>
                         <span class="block mt-1.5">

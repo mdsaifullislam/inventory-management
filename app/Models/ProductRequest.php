@@ -11,6 +11,13 @@ class ProductRequest extends Model
         'user_id',
         'status',
         'notes',
+        'requested_quantity',
+        'requested_product_name',
+        'requested_product_description',
+    ];
+
+    protected $casts = [
+        'requested_quantity' => 'integer',
     ];
 
     public function product()

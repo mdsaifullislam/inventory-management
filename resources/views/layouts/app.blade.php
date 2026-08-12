@@ -330,6 +330,85 @@
                             <span>Add Asset</span>
                         </a>
 
+                        <!-- Requested Items Pending Count Badge -->
+                        @if (auth()->user()->isAdmin())
+                            @php
+                                $adminPendingRequests = \App\Models\ProductRequest::where('status', 'Pending')
+                                    ->with(['product', 'user'])
+                                    ->latest()
+                                    ->get();
+                            @endphp
+                            <div class="relative" x-data="{ open: false }">
+                                <button 
+                                    @click="open = !open" 
+                                    class="relative p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 rounded-lg focus:outline-none transition-colors"
+                                    title="Pending Requests"
+                                >
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                    </svg>
+                                    @if ($adminPendingRequests->count() > 0)
+                                        <span class="absolute top-1 right-1 flex h-2 w-2">
+                                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                            <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                                        </span>
+                                    @endif
+                                </button>
+                                
+                                <div 
+                                    x-show="open" 
+                                    @click.outside="open = false"
+                                    x-transition:enter="transition ease-out duration-100"
+                                    x-transition:enter-start="transform opacity-0 scale-95"
+                                    x-transition:enter-end="transform opacity-100 scale-100"
+                                    x-transition:leave="transition ease-in duration-75"
+                                    x-transition:leave-start="transform opacity-100 scale-100"
+                                    x-transition:leave-end="transform opacity-0 scale-95"
+                                    class="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50"
+                                    style="display: none;"
+                                >
+                                    <div class="px-4 py-2 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50 rounded-t-xl">
+                                        <span class="font-bold text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Pending Requests</span>
+                                        <span class="px-2 py-0.5 text-2xs font-bold bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 rounded-full">
+                                            {{ $adminPendingRequests->count() }}
+                                        </span>
+                                    </div>
+                                    <div class="max-h-64 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
+                                        @forelse ($adminPendingRequests as $req)
+                                            <a href="{{ route('requests.index') }}" class="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-750/30 transition">
+                                                <div class="flex justify-between items-start">
+                                                    <span class="font-bold text-xs text-gray-900 dark:text-white">{{ $req->user->employee?->name ?: $req->user->name }}</span>
+                                                    <span class="text-3xs text-gray-400">{{ $req->created_at->diffForHumans() }}</span>
+                                                </div>
+                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                    Requested: <span class="font-semibold text-gray-750 dark:text-gray-300">{{ $req->product ? $req->product->name : $req->requested_product_name }}</span>
+                                                    @if($req->product && $req->product->is_consumable)
+                                                        <span class="text-2xs text-blue-600 dark:text-blue-400">({{ $req->requested_quantity }} pcs)</span>
+                                                    @elseif(!$req->product)
+                                                        <span class="text-2xs text-purple-600 dark:text-purple-450 font-bold">({{ $req->requested_quantity }} pcs - Unlisted)</span>
+                                                    @endif
+                                                </p>
+                                                @if ($req->notes)
+                                                    <p class="text-2xs text-gray-400 italic mt-1 line-clamp-1">
+                                                        "{{ $req->notes }}"
+                                                    </p>
+                                                @endif
+                                            </a>
+                                        @empty
+                                            <div class="px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                                                No pending requests
+                                            </div>
+                                        @endforelse
+                                    </div>
+                                    <div class="px-4 py-2 border-t border-gray-100 dark:border-gray-700 text-center bg-gray-50 dark:bg-gray-800/50 rounded-b-xl">
+                                        <a href="{{ route('requests.index') }}" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
+                                            Manage All Requests
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- Divider -->
                         <span class="w-px h-6 bg-gray-200 dark:bg-gray-700 hidden sm:block"></span>
 

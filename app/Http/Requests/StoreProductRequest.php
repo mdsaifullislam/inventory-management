@@ -39,6 +39,8 @@ class StoreProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'employee_id' => ['nullable', 'exists:employees,id'],
             'custom_fields' => ['nullable', 'array'],
+            'is_consumable' => ['nullable', 'boolean'],
+            'quantity' => ['nullable', 'integer', 'min:1'],
         ];
     }
 }

@@ -111,9 +111,11 @@
                                     </td>
                                     <td class="px-5 py-4">
                                         <div class="font-semibold text-gray-900 dark:text-white">
-                                            {{ $req->product->name }}
+                                            {{ $req->product ? $req->product->name : $req->requested_product_name }}
                                         </div>
-                                        <span class="block text-2xs text-gray-400 font-mono mt-0.5">{{ $req->product->product_code }}</span>
+                                        <span class="block text-2xs text-gray-400 font-mono mt-0.5">
+                                            {{ $req->product ? $req->product->product_code : 'UNLISTED' }}
+                                        </span>
                                     </td>
                                     <td class="px-5 py-4 whitespace-nowrap">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider 

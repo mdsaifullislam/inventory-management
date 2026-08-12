@@ -85,12 +85,13 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        // Low stock alerts: group by product name, count available stock, check against reorder_level
-        $lowStockAlerts = Product::select('name')
-            ->selectRaw('COUNT(CASE WHEN status IN ("Available", "In Stock") THEN 1 END) as available_count')
-            ->selectRaw('MAX(reorder_level) as reorder_level')
-            ->selectRaw('MAX(safety_stock) as safety_stock')
-            ->groupBy('name')
+        // Low stock alerts: group by item_type_id, count/sum available stock, check against reorder_level
+        $lowStockAlerts = Product::join('item_types', 'products.item_type_id', '=', 'item_types.id')
+            ->select('item_types.name as name')
+            ->selectRaw('SUM(CASE WHEN products.status IN ("Available", "In Stock") AND products.employee_id IS NULL THEN products.quantity ELSE 0 END) as available_count')
+            ->selectRaw('MAX(products.reorder_level) as reorder_level')
+            ->selectRaw('MAX(products.safety_stock) as safety_stock')
+            ->groupBy('item_types.id', 'item_types.name')
             ->get()
             ->filter(function ($item) {
                 return $item->reorder_level > 0 && $item->available_count <= $item->reorder_level;

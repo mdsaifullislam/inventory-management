@@ -211,6 +211,9 @@
                                         <a href="{{ route('products.show', $product) }}" class="font-bold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:underline">
                                             {{ $product->name }}
                                         </a>
+                                        @if($product->is_consumable)
+                                            <span class="text-xs text-gray-500 dark:text-gray-400 block font-normal">Qty: {{ $product->quantity }}</span>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

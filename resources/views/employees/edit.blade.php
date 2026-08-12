@@ -87,11 +87,15 @@
                     <select name="product_id" id="product_id_select" required class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
                         <option value="">-- Choose an Available Asset --</option>
                         @foreach ($availableProducts as $prod)
-                            <option value="{{ $prod->id }}" data-action="{{ route('products.assign', $prod) }}">
-                                {{ $prod->name }} ({{ $prod->product_code }}) - {{ $prod->category?->name ?? 'No Category' }}
+                            <option value="{{ $prod->id }}" data-action="{{ route('products.assign', $prod) }}" data-consumable="{{ $prod->is_consumable ? '1' : '0' }}" data-max="{{ $prod->quantity }}">
+                                {{ $prod->name }} ({{ $prod->product_code }}) - {{ $prod->category?->name ?? 'No Category' }} @if($prod->is_consumable) (Stock: {{ $prod->quantity }}) @endif
                             </option>
                         @endforeach
                     </select>
+                </div>
+                <div class="hidden w-32" id="assign_quantity_container">
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Qty to Assign</label>
+                    <input type="number" name="assign_quantity" id="assign_quantity_input" min="1" value="1" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
                 </div>
                 <input type="hidden" name="employee_id" value="{{ $employee->id }}">
                 <input type="hidden" name="redirect_to" value="{{ route('employees.edit', $employee) }}">
@@ -100,6 +104,24 @@
                 </button>
             </form>
             <script>
+                document.getElementById('product_id_select').addEventListener('change', function() {
+                    var option = this.options[this.selectedIndex];
+                    var isConsumable = option ? option.getAttribute('data-consumable') === '1' : false;
+                    var maxVal = option ? option.getAttribute('data-max') : 1;
+                    var qtyContainer = document.getElementById('assign_quantity_container');
+                    var qtyInput = document.getElementById('assign_quantity_input');
+                    if (isConsumable) {
+                        qtyContainer.classList.remove('hidden');
+                        qtyInput.setAttribute('max', maxVal);
+                        qtyInput.setAttribute('required', 'required');
+                        qtyInput.value = 1;
+                    } else {
+                        qtyContainer.classList.add('hidden');
+                        qtyInput.removeAttribute('required');
+                        qtyInput.removeAttribute('max');
+                    }
+                });
+
                 document.getElementById('assign-asset-form').addEventListener('submit', function(e) {
                     var select = document.getElementById('product_id_select');
                     var selectedOption = select.options[select.selectedIndex];
@@ -135,7 +157,7 @@
                                     {{ $asset->product_code }}
                                 </td>
                                 <td class="px-5 py-3.5 font-bold text-gray-900 dark:text-white">
-                                    {{ $asset->name }}
+                                    {{ $asset->name }} @if($asset->is_consumable) <span class="text-xs font-normal text-gray-550 dark:text-gray-400 font-sans">(Qty: {{ $asset->quantity }})</span> @endif
                                 </td>
                                 <td class="px-5 py-3.5">
                                     {{ $asset->category?->name ?: '-' }}

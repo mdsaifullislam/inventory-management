@@ -60,7 +60,7 @@ You can set up the entire project, including migrations and asset compilation, u
     ```bash
     php artisan db:seed
     ```
-    *This creates an administrator account (`admin@example.com` / `password` by default — override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` before seeding anywhere but your local machine) and a demo employee (`test@example.com` / `password`), along with sample warehouses, categories, item types, and products. Re-running the seeder never resets an existing admin's password.*
+    *This creates an administrator account (`admin@example.com` / `password` by default — in production the seeder refuses to create an admin until a strong `ADMIN_PASSWORD` is set in `.env`) and — locally only, never in production — a demo employee (`test@example.com` / `password`), along with sample warehouses, categories, item types, and products. Re-running the seeder never resets an existing admin's password.*
 
 3.  **Run the local development server**:
     ```bash

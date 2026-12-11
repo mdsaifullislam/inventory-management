@@ -33,12 +33,16 @@
             </div>
 
             <div class="mt-10 grid gap-4 md:grid-cols-3">
+                {{-- Demo credentials are shown for local evaluation only —
+                     never on a production deployment. --}}
+                @if (in_array(config('app.env'), ['local', 'testing'], true))
                 <div class="rounded-2xl border border-slate-800 bg-slate-800/70 p-5">
                     <h2 class="font-semibold text-white">Demo accounts (local only)</h2>
-                    <p class="mt-2 text-sm text-slate-400">Admin: admin@example.com / password</p>
+                    <p class="mt-2 text-sm text-slate-400">Admin: {{ config('app.admin_email') }} / {{ config('app.admin_password') ? '(ADMIN_PASSWORD from .env)' : 'password' }}</p>
                     <p class="text-sm text-slate-400">Employee: test@example.com / password</p>
-                    <p class="mt-2 text-sm text-slate-400">Seeded by <code>php artisan db:seed</code>. Change these before any real deployment.</p>
+                    <p class="mt-2 text-sm text-slate-400">Seeded by <code>php artisan db:seed</code>. This card is hidden outside local/testing.</p>
                 </div>
+                @endif
                 <div class="rounded-2xl border border-slate-800 bg-slate-800/70 p-5">
                     <h2 class="font-semibold text-white">Inventory tools</h2>
                     <p class="mt-2 text-sm text-slate-400">Create products, assign warehouses, and keep categories organized.</p>

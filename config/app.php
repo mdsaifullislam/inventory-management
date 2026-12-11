@@ -74,15 +74,32 @@ return [
     |--------------------------------------------------------------------------
     |
     | Credentials for the administrator account created by "php artisan
-    | db:seed". The defaults are for local demo use only — set ADMIN_EMAIL
-    | and a strong ADMIN_PASSWORD in ".env" before seeding anywhere else.
-    | Re-running the seeder never resets an existing admin's password.
+    | db:seed". There is deliberately no default password: in production
+    | the seeder refuses to create an admin until ADMIN_PASSWORD is set to
+    | a strong value in ".env" (an existing admin is still promoted, its
+    | password untouched). Outside production the seeder falls back to
+    | "password" for local evaluation. Re-running the seeder never resets
+    | an existing admin's password.
     |
     */
 
     'admin_name' => env('ADMIN_NAME', 'Administrator'),
     'admin_email' => env('ADMIN_EMAIL', 'admin@example.com'),
-    'admin_password' => env('ADMIN_PASSWORD', 'password'),
+    'admin_password' => env('ADMIN_PASSWORD'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Demo Mode
+    |--------------------------------------------------------------------------
+    |
+    | When enabled (or in the local/testing environments) the seeder also
+    | creates the demo employee account and the landing page shows the
+    | demo-account card. Never takes effect in production: demo accounts
+    | and printed credentials must not reach a real deployment.
+    |
+    */
+
+    'demo_mode' => (bool) env('DEMO_MODE', false),
 
     /*
     |--------------------------------------------------------------------------

@@ -36,7 +36,15 @@ class StoreProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'employee_id' => ['nullable', 'exists:employees,id'],
             'custom_fields' => ['nullable', 'array', 'max:50'],
-            'custom_fields.*' => ['nullable', 'string', 'max:1000'],
+            // Strings from HTML forms, but accept JSON numbers too
+            // (e.g. seats: 5) instead of rejecting non-string scalars.
+            'custom_fields.*' => ['nullable', function ($attribute, $value, $fail) {
+                if (! is_string($value) && ! is_numeric($value)) {
+                    $fail('The :attribute must be a string or number.');
+                } elseif (strlen((string) $value) > 1000) {
+                    $fail('The :attribute must not be greater than 1000 characters.');
+                }
+            }],
             'is_consumable' => ['nullable', 'boolean'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
         ];

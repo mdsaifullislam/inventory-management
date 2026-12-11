@@ -40,6 +40,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('categories', CategoryController::class);
         Route::resource('item-types', ItemTypeController::class);
         Route::resource('employees', EmployeeController::class);
+        Route::post('/employees/{employee}/relink', [EmployeeController::class, 'relink'])->name('employees.relink');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         

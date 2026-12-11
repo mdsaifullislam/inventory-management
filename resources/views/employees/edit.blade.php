@@ -30,6 +30,32 @@
         @endif
     </div>
 
+    @if (! $employee->user_id)
+        <div class="max-w-2xl mb-6">
+            <x-card class="border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20">
+                @if ($relinkCandidate)
+                    <p class="text-sm text-amber-800 dark:text-amber-300 mb-3">
+                        This employee is not linked to a login account, but an unlinked account
+                        (<strong>{{ $relinkCandidate->email }}</strong>) matches their email.
+                        Link them so edits sync and deleting the employee also removes the login.
+                    </p>
+                    <form action="{{ route('employees.relink', $employee) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-5 py-2.5 transition shadow-sm">
+                            Link login account
+                        </button>
+                    </form>
+                @else
+                    <p class="text-sm text-amber-800 dark:text-amber-300">
+                        This employee is not linked to a login account and no unlinked account matches
+                        their email. If they have an account under a different email, update the email
+                        below to match it, then use the relink option that appears here.
+                    </p>
+                @endif
+            </x-card>
+        </div>
+    @endif
+
     <div class="max-w-2xl">
         <form action="{{ route('employees.update', $employee) }}" method="POST">
             @csrf

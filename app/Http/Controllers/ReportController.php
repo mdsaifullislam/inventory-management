@@ -38,9 +38,11 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fputcsv($file, ['Product Code', 'Name', 'Brand', 'Model', 'Warehouse', 'Category', 'Item Type', 'Status', 'Purchase Date', 'Purchase Price']);
 
-            // lazy() streams in chunks instead of loading every product
-            // (with relations) into memory before writing the first row.
-            foreach (Product::with(['warehouse', 'category', 'itemType'])->lazy() as $product) {
+            // lazyById() streams in id-ordered chunks instead of loading
+            // every product into memory; ordering by id keeps page
+            // boundaries stable if rows change during a long export
+            // (plain lazy() offset paging can skip/duplicate rows).
+            foreach (Product::with(['warehouse', 'category', 'itemType'])->lazyById() as $product) {
                 fputcsv($file, array_map(
                     fn ($value) => $this->neutraliseCsvCell($value),
                     [
@@ -72,8 +74,14 @@ class ReportController extends Controller
      */
     private function neutraliseCsvCell(mixed $value): mixed
     {
-        if (is_string($value) && $value !== '' && str_contains('=+-@\t\r', $value[0])) {
-            return "'" . $value;
+        if (is_string($value) && $value !== '') {
+            // Some spreadsheet apps trim leading whitespace before
+            // evaluating, so probe past it. Genuinely numeric strings
+            // (e.g. a legacy negative price from PDO) stay numeric.
+            $probe = ltrim($value, " \t\r\n");
+            if ($probe !== '' && str_contains('=+-@', $probe[0]) && ! is_numeric(trim($value))) {
+                return "'" . $value;
+            }
         }
 
         return $value;

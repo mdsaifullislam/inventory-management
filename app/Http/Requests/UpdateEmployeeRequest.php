@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateEmployeeRequest extends FormRequest
 {
@@ -22,12 +23,28 @@ class UpdateEmployeeRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'department' => ['required', 'string', 'max:255'],
             'designation' => ['required', 'string', 'max:255'],
-            // The linked user account (employees.user_id) may keep its own
-            // email; any other account's email is a collision.
             'email' => [
                 'required', 'email', 'max:255',
                 'unique:employees,email,' . $employeeId,
-                Rule::unique('users', 'email')->ignore($employee?->user_id),
+                // The linked login may keep its own email. For an employee
+                // the backfill missed, keeping their current email must
+                // not collide with their own (still unlinked) account --
+                // otherwise every edit deadlocks until relinked. Changing
+                // to a *different* account's email is still rejected.
+                function (string $attribute, mixed $value, Closure $fail) use ($employee) {
+                    $collides = User::query()
+                        ->whereRaw('LOWER(email) = ?', [strtolower((string) $value)])
+                        ->when($employee?->user_id, fn ($q) => $q->where('id', '!=', $employee->user_id))
+                        ->exists();
+
+                    $keepingOwnEmail = $employee
+                        && ! $employee->user_id
+                        && strtolower((string) $value) === strtolower((string) $employee->email);
+
+                    if ($collides && ! $keepingOwnEmail) {
+                        $fail('The email has already been taken.');
+                    }
+                },
             ],
             'phone' => ['nullable', 'string', 'max:50'],
         ];

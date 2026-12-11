@@ -45,6 +45,27 @@ class Employee extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * For an employee the backfill missed (case-variant or diverged
+     * email, duplicate match): the unlinked login account whose email
+     * matches this employee's case-insensitively, if any. Used by the
+     * relink action and the delete guard; null when already linked or
+     * no candidate exists. An account linked to another employee is
+     * never a candidate.
+     */
+    public function unlinkedMatchingUser(): ?User
+    {
+        if ($this->user_id) {
+            return null;
+        }
+
+        return User::query()
+            ->whereRaw('LOWER(email) = ?', [strtolower((string) $this->email)])
+            ->whereDoesntHave('employee')
+            ->orderBy('id')
+            ->first();
+    }
+
     public function products()
     {
         return $this->hasMany(Product::class);

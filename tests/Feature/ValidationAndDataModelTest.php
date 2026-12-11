@@ -124,9 +124,13 @@ class ValidationAndDataModelTest extends TestCase
         $this->assertSame($employee->id, $employee->user->fresh()->employee->id);
     }
 
-    public function test_deleting_employee_does_not_delete_unrelated_account_with_same_email(): void
+    public function test_deleting_unlinked_employee_with_same_email_account_is_blocked_until_relinked(): void
     {
-        $unrelated = User::factory()->create(['email' => 'shared@example.com']);
+        // The same-email account may be this employee's login that the
+        // backfill missed; deleting only the profile would leave a live
+        // login behind, so deletion blocks until relinked (or the
+        // employee email is changed if the account is unrelated).
+        $account = User::factory()->create(['email' => 'shared@example.com', 'role' => 'employee']);
         $employee = Employee::create([
             'employee_id' => 'EMP-900',
             'name' => 'Unlinked Person',
@@ -137,10 +141,140 @@ class ValidationAndDataModelTest extends TestCase
 
         $this->actingAs($this->admin)
             ->delete(route('employees.destroy', $employee))
+            ->assertRedirect(route('employees.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('employees', ['id' => $employee->id]);
+        $this->assertDatabaseHas('users', ['id' => $account->id]);
+
+        // After relinking, deleting removes the login too.
+        $this->actingAs($this->admin)
+            ->post(route('employees.relink', $employee))
+            ->assertRedirect(route('employees.edit', $employee));
+        $this->assertSame($account->id, $employee->fresh()->user_id);
+
+        $this->actingAs($this->admin)
+            ->delete(route('employees.destroy', $employee))
             ->assertRedirect(route('employees.index'));
 
         $this->assertDatabaseMissing('employees', ['id' => $employee->id]);
-        $this->assertDatabaseHas('users', ['id' => $unrelated->id]);
+        $this->assertDatabaseMissing('users', ['id' => $account->id]);
+    }
+
+    public function test_case_variant_email_employee_can_be_edited_and_relinked(): void
+    {
+        $account = User::factory()->create(['email' => 'jane@example.com', 'role' => 'employee']);
+        $employee = Employee::create([
+            'employee_id' => 'EMP-901',
+            'name' => 'Jane Case',
+            'department' => 'IT',
+            'designation' => 'Support',
+            'email' => 'Jane@Example.com',
+        ]);
+
+        // Keeping the current email must not deadlock against their own
+        // unlinked account.
+        $this->actingAs($this->admin)
+            ->put(route('employees.update', $employee), [
+                'employee_id' => 'EMP-901',
+                'name' => 'Jane Case Renamed',
+                'department' => 'IT',
+                'designation' => 'Support',
+                'email' => 'Jane@Example.com',
+            ])
+            ->assertRedirect(route('employees.index'))
+            ->assertSessionHasNoErrors();
+
+        // Relink matches case-insensitively.
+        $this->actingAs($this->admin)
+            ->post(route('employees.relink', $employee))
+            ->assertSessionHas('success');
+        $this->assertSame($account->id, $employee->fresh()->user_id);
+    }
+
+    public function test_profile_update_not_deadlocked_by_unlinked_employee_record(): void
+    {
+        $account = User::factory()->create(['email' => 'own@example.com', 'role' => 'employee']);
+        Employee::create([
+            'employee_id' => 'EMP-902',
+            'name' => 'Own Record',
+            'department' => 'IT',
+            'designation' => 'Support',
+            'email' => 'own@example.com',
+        ]);
+
+        $this->actingAs($account)
+            ->patch(route('profile.update'), [
+                'name' => 'Own Record Renamed',
+                'email' => 'own@example.com',
+            ])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_deleting_employee_linked_to_admin_keeps_admin_login(): void
+    {
+        $otherAdmin = User::factory()->create(['email' => 'boss@example.com', 'role' => 'admin']);
+        $employee = Employee::create([
+            'employee_id' => 'EMP-903',
+            'name' => 'Boss Person',
+            'department' => 'IT',
+            'designation' => 'Manager',
+            'email' => 'boss@example.com',
+            'user_id' => $otherAdmin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('employees.destroy', $employee))
+            ->assertRedirect(route('employees.index'));
+
+        $this->assertDatabaseMissing('employees', ['id' => $employee->id]);
+        $this->assertDatabaseHas('users', ['id' => $otherAdmin->id]);
+    }
+
+    public function test_deleting_employee_reassigns_created_products_instead_of_500(): void
+    {
+        $account = User::factory()->create(['email' => 'creator@example.com', 'role' => 'employee']);
+        $employee = Employee::create([
+            'employee_id' => 'EMP-904',
+            'name' => 'Creator Person',
+            'department' => 'IT',
+            'designation' => 'Support',
+            'email' => 'creator@example.com',
+            'user_id' => $account->id,
+        ]);
+        $product = Product::create($this->productPayload([
+            'product_code' => 'LT0009',
+            'created_by' => $account->id,
+        ]));
+
+        $this->actingAs($this->admin)
+            ->delete(route('employees.destroy', $employee))
+            ->assertRedirect(route('employees.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $account->id]);
+        $this->assertSame($this->admin->id, $product->fresh()->created_by);
+    }
+
+    public function test_product_form_uses_category_kind_not_name(): void
+    {
+        $renamed = Category::create(['name' => 'Subscriptions', 'prefix' => 'SUB', 'kind' => 'license']);
+        $misleading = Category::create(['name' => 'License Accessories', 'prefix' => 'LAC', 'kind' => 'accessory']);
+
+        $this->actingAs($this->admin)
+            ->get(route('products.create'))
+            ->assertOk()
+            ->assertSee('value="' . $renamed->id . '" data-kind="license"', false)
+            ->assertSee('value="' . $misleading->id . '" data-kind="accessory"', false);
+    }
+
+    public function test_custom_fields_accept_numeric_values(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('products.store'), $this->productPayload([
+                'custom_fields' => ['seats' => 5],
+            ]))
+            ->assertRedirect(route('products.index'))
+            ->assertSessionHasNoErrors();
     }
 
     public function test_category_kind_is_derived_once_and_survives_rename(): void
@@ -173,5 +307,15 @@ class ValidationAndDataModelTest extends TestCase
         $csv = $response->streamedContent();
         $this->assertStringContainsString("'=2+2", $csv);
         $this->assertStringNotContainsString(',=2+2', $csv);
+
+        // Leading-space formulas are neutralised too (some spreadsheet
+        // apps trim, then evaluate).
+        Product::create($this->productPayload([
+            'product_code' => 'LT0003',
+            'name' => ' =2+2',
+            'created_by' => $this->admin->id,
+        ]));
+        $csv = $this->actingAs($this->admin)->get(route('reports.export'))->streamedContent();
+        $this->assertStringContainsString("' =2+2", $csv);
     }
 }

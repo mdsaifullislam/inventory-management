@@ -36,7 +36,7 @@
                             <select name="category_id" id="category_select" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition" required>
                                 <option value="">Select category</option>
                                 @foreach ($categories as $category)
-                                    <option value="{{ $category->id }}" data-name="{{ $category->name }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                                    <option value="{{ $category->id }}" data-kind="{{ $category->effectiveKind() }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -283,8 +283,9 @@
 
             function toggleLicenseFields() {
                 const selectedOption = categorySelect.options[categorySelect.selectedIndex];
-                const categoryName = selectedOption ? (selectedOption.getAttribute('data-name') || '') : '';
-                const isLicense = categoryName.toLowerCase().includes('licence') || categoryName.toLowerCase().includes('license');
+                // Behaviour keys off categories.kind (data-kind), not the
+                // display name, matching server-side validation.
+                const isLicense = !!selectedOption && selectedOption.getAttribute('data-kind') === 'license';
                 
                 if (isLicense) {
                     licenseFields.classList.remove('hidden');

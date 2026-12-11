@@ -14,10 +14,7 @@
     </div>
 
     @php
-        $isLicense = $product->category && (
-            str_contains(strtolower($product->category->name), 'licence') || 
-            str_contains(strtolower($product->category->name), 'license')
-        );
+        $isLicense = $product->category?->isLicense() ?? false;
         $customFields = $product->custom_fields ?: [];
     @endphp
 

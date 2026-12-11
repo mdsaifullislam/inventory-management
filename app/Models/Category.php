@@ -43,12 +43,21 @@ class Category extends Model
         };
     }
 
+    /**
+     * The kind behaviour should key off. Falls back to the name only for
+     * rows that predate the kind column and have not been backfilled yet.
+     * Views must use this (via data-kind / isLicense()), never their own
+     * name-substring checks, or UI and server validation disagree for
+     * renamed categories.
+     */
+    public function effectiveKind(): string
+    {
+        return ! empty($this->kind) ? $this->kind : static::kindForName((string) $this->name);
+    }
+
     public function isLicense(): bool
     {
-        // Fall back to the name only for rows that predate the kind column
-        // and have not been backfilled yet.
-        return $this->kind === 'license'
-            || (empty($this->kind) && static::kindForName((string) $this->name) === 'license');
+        return $this->effectiveKind() === 'license';
     }
 
     public function products()

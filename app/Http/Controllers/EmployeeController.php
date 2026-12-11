@@ -48,7 +48,6 @@ class EmployeeController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
-            'role' => 'employee',
         ]);
 
         return redirect()->route('employees.index')->with('success', 'Employee registered successfully.');

@@ -126,7 +126,11 @@ class ProductController extends Controller
     {
         return view('products.show', [
             'product' => $product,
-            'employees' => \App\Models\Employee::orderBy('name')->get(),
+            // The assign/transfer modals are admin tools; don't hand the
+            // full employee directory to non-admin accounts.
+            'employees' => auth()->user()->isAdmin()
+                ? \App\Models\Employee::orderBy('name')->get()
+                : collect(),
         ]);
     }
 

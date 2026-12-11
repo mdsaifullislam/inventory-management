@@ -56,6 +56,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Public Registration
+    |--------------------------------------------------------------------------
+    |
+    | This is an internal inventory system, so public self-registration is
+    | disabled by default. Accounts are created by an administrator from the
+    | Employees section. Set REGISTRATION_ENABLED=true in ".env" only if you
+    | deliberately want visitors to be able to register themselves.
+    |
+    */
+
+    'registration_enabled' => (bool) env('REGISTRATION_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Seeded Administrator
+    |--------------------------------------------------------------------------
+    |
+    | Credentials for the administrator account created by "php artisan
+    | db:seed". The defaults are for local demo use only — set ADMIN_EMAIL
+    | and a strong ADMIN_PASSWORD in ".env" before seeding anywhere else.
+    | Re-running the seeder never resets an existing admin's password.
+    |
+    */
+
+    'admin_name' => env('ADMIN_NAME', 'Administrator'),
+    'admin_email' => env('ADMIN_EMAIL', 'admin@example.com'),
+    'admin_password' => env('ADMIN_PASSWORD', 'password'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

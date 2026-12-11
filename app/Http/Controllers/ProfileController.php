@@ -32,7 +32,16 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
-        $request->user()->save();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $request->user()->save();
+
+            // Keep the linked employee profile (employees.user_id) in sync so
+            // the two records never diverge on name/email.
+            $request->user()->employee?->update([
+                'name' => $request->user()->name,
+                'email' => $request->user()->email,
+            ]);
+        });
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

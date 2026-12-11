@@ -39,36 +39,22 @@ class DashboardController extends Controller
             ));
         }
 
-        // 1. Assets (hardware: all products except licenses, accessories, consumables, components)
+        // Counts key off categories.kind, not name substrings, so renaming a
+        // category does not move products between buckets.
+        $countByKind = fn (string $kind) => Product::whereHas('category', function ($q) use ($kind) {
+            $q->where('kind', $kind);
+        })->count();
+
+        // 1. Assets (hardware: asset-kind categories, plus uncategorised)
         $assetsCount = Product::where(function ($query) {
             $query->whereNull('category_id')
-                ->orWhereHas('category', function ($q) {
-                    $q->where('name', 'not like', '%licen%')
-                      ->where('name', 'not like', '%accessor%')
-                      ->where('name', 'not like', '%consum%')
-                      ->where('name', 'not like', '%component%');
-                });
+                ->orWhereHas('category', fn ($q) => $q->where('kind', 'asset'));
         })->count();
 
-        // 2. Licenses
-        $licensesCount = Product::whereHas('category', function ($q) {
-            $q->where('name', 'like', '%licen%');
-        })->count();
-
-        // 3. Accessories
-        $accessoriesCount = Product::whereHas('category', function ($q) {
-            $q->where('name', 'like', '%accessor%');
-        })->count();
-
-        // 4. Consumables
-        $consumablesCount = Product::whereHas('category', function ($q) {
-            $q->where('name', 'like', '%consum%');
-        })->count();
-
-        // 5. Components
-        $componentsCount = Product::whereHas('category', function ($q) {
-            $q->where('name', 'like', '%component%');
-        })->count();
+        $licensesCount = $countByKind('license');
+        $accessoriesCount = $countByKind('accessory');
+        $consumablesCount = $countByKind('consumable');
+        $componentsCount = $countByKind('component');
 
         // 6. People (Employees)
         $peopleCount = \App\Models\Employee::count();

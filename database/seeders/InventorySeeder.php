@@ -14,12 +14,12 @@ class InventorySeeder extends Seeder
     {
         $warehouse = Warehouse::firstOrCreate(
             ['code' => 'WH-001'],
-            ['name' => 'Main Warehouse', 'location' => 'Lagos', 'description' => 'Primary storage location']
+            ['name' => 'Main Warehouse', 'location' => 'Head Office', 'description' => 'Primary storage location']
         );
 
         $warehouseTwo = Warehouse::firstOrCreate(
             ['code' => 'WH-002'],
-            ['name' => 'Branch Warehouse', 'location' => 'Abuja', 'description' => 'Regional overflow storage']
+            ['name' => 'Branch Warehouse', 'location' => 'Branch Office', 'description' => 'Regional overflow storage']
         );
 
         $category = Category::firstOrCreate(

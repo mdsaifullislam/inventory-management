@@ -20,7 +20,7 @@ class UpdateWarehouseRequest extends FormRequest
             'code' => ['required', 'string', 'max:50', Rule::unique('warehouses', 'code')->ignore($warehouse?->id)],
             'name' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:5000'],
         ];
     }
 }

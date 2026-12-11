@@ -17,7 +17,7 @@ class StoreWarehouseRequest extends FormRequest
             'code' => ['nullable', 'string', 'max:50', 'unique:warehouses,code'],
             'name' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:5000'],
         ];
     }
 }

@@ -84,25 +84,10 @@ class ProductController extends Controller
             $validated['quantity'] = isset($validated['quantity']) ? (int) $validated['quantity'] : 1;
         }
 
-        if (auth()->check() && auth()->user()->isEmployee() && !empty($validated['employee_id'])) {
-            $safetyStock = isset($validated['safety_stock']) ? (int) $validated['safety_stock'] : 10;
-            $itemTypeId = isset($validated['item_type_id']) ? (int) $validated['item_type_id'] : null;
-            $availableCount = Product::where('item_type_id', $itemTypeId)
-                ->whereIn('status', ['Available', 'In Stock'])
-                ->whereNull('employee_id')
-                ->sum('quantity');
-            if ($availableCount <= $safetyStock) {
-                $itemTypeName = ItemType::find($itemTypeId)?->name ?? 'this item';
-                return redirect()->back()->withInput()->with('error', "Cannot assign product. Available stock for '{$itemTypeName}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
-            }
-        }
         
         $categoryId = $validated['category_id'] ?? null;
         $category = Category::find($categoryId);
-        $isLicense = $category && (
-            str_contains(strtolower($category->name), 'licence') || 
-            str_contains(strtolower($category->name), 'license')
-        );
+        $isLicense = $category && $category->isLicense();
 
         if ($isLicense) {
             $validated['status'] = $validated['status'] ?? 'Available';
@@ -151,24 +136,10 @@ class ProductController extends Controller
             $validated['quantity'] = isset($validated['quantity']) ? (int) $validated['quantity'] : 1;
         }
 
-        if (auth()->check() && auth()->user()->isEmployee() && !empty($validated['employee_id']) && $product->employee_id != $validated['employee_id']) {
-            $safetyStock = isset($validated['safety_stock']) ? (int) $validated['safety_stock'] : ($product->safety_stock ?? 10);
-            $itemTypeId = isset($validated['item_type_id']) ? (int) $validated['item_type_id'] : $product->item_type_id;
-            $availableCount = Product::where('item_type_id', $itemTypeId)
-                ->whereIn('status', ['Available', 'In Stock'])
-                ->whereNull('employee_id')
-                ->sum('quantity');
-            if ($availableCount <= $safetyStock) {
-                return redirect()->back()->withInput()->with('error', "Cannot assign product. Available stock is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
-            }
-        }
 
         $categoryId = $validated['category_id'] ?? null;
         $category = Category::find($categoryId);
-        $isLicense = $category && (
-            str_contains(strtolower($category->name), 'licence') || 
-            str_contains(strtolower($category->name), 'license')
-        );
+        $isLicense = $category && $category->isLicense();
 
         if ($isLicense) {
             $validated['status'] = $validated['status'] ?? 'Available';
@@ -245,24 +216,13 @@ class ProductController extends Controller
     {
         $request->validate([
             'employee_id' => ['nullable', 'exists:employees,id'],
-            'assign_quantity' => ['nullable', 'integer', 'min:1'],
+            'assign_quantity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
         ]);
 
         $employeeId = $request->get('employee_id');
 
         if ($employeeId) {
             // Assigning the asset
-            if (auth()->check() && auth()->user()->isEmployee()) {
-                $safetyStock = $product->safety_stock ?? 10;
-                $availableCount = Product::where('item_type_id', $product->item_type_id)
-                    ->whereIn('status', ['Available', 'In Stock'])
-                    ->whereNull('employee_id')
-                    ->sum('quantity');
-                if ($availableCount <= $safetyStock) {
-                    $itemTypeName = $product->itemType?->name ?? 'this item';
-                    return redirect()->back()->with('error', "Cannot assign product. Available stock for '{$itemTypeName}' is at or below the safety stock level ({$safetyStock}). Only an administrator can assign it.");
-                }
-            }
 
             if ($product->is_consumable) {
                 $assignQty = (int) $request->get('assign_quantity', 1);
@@ -361,9 +321,12 @@ class ProductController extends Controller
 
     public function requestProduct(Request $request, Product $product)
     {
+        // A non-consumable is a single asset: requesting more than one is a
+        // validation error, not silently stored/ignored. Consumables are
+        // additionally capped by available stock below.
         $request->validate([
-            'requested_quantity' => ['nullable', 'integer', 'min:1'],
-            'notes' => ['nullable', 'string'],
+            'requested_quantity' => ['nullable', 'integer', 'min:1', 'max:' . ($product->is_consumable ? 1000000 : 1)],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $requestedQty = 1;
@@ -398,9 +361,9 @@ class ProductController extends Controller
     {
         $request->validate([
             'requested_product_name' => ['required', 'string', 'max:255'],
-            'requested_product_description' => ['required', 'string'],
-            'requested_quantity' => ['required', 'integer', 'min:1'],
-            'notes' => ['nullable', 'string'],
+            'requested_product_description' => ['required', 'string', 'max:5000'],
+            'requested_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         \App\Models\ProductRequest::create([

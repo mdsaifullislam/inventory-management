@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Employee extends Model
 {
     protected $fillable = [
+        'user_id',
         'employee_id',
         'name',
         'department',
@@ -37,6 +38,11 @@ class Employee extends Model
                 $employee->employee_id = 'EMP-' . str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
             }
         });
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function products()

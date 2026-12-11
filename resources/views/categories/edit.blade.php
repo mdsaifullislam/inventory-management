@@ -38,6 +38,17 @@
                         <span class="text-3xs text-gray-450 block mt-1">Used as a prefix for automatic product code generation.</span>
                     </div>
 
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Kind</label>
+                        <select name="kind" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">
+                            @foreach (\App\Models\Category::KINDS as $kind)
+                                <option value="{{ $kind }}" @selected(old('kind', $category->kind ?? 'asset') === $kind)>{{ ucfirst($kind) }}</option>
+                            @endforeach
+                        </select>
+                        <span class="text-3xs text-gray-450 block mt-1">Drives dashboard counts and license handling; renaming the category later does not change it.</span>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">Description</label>
                         <textarea name="description" rows="3" class="w-full rounded-xl border border-gray-305 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition">{{ old('description', $category->description) }}</textarea>

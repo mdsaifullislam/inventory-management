@@ -16,7 +16,7 @@ A modern, full-featured web application built on **Laravel 13**, **Tailwind CSS*
 *   **📦 Advanced Stock Level Controls & Safety Thresholds**:
     *   Set **Safety Stock** limits and track **Available Stock** on a per-product basis.
     *   Shows clear status warning badges when inventory levels drop below safety stock thresholds.
-    *   Enforces role-based permissions: Employees are restricted from checking out items that are below safety stock thresholds, requiring Administrator access.
+    *   Assignment is administrator-only; safety stock is a warning threshold for admins, not an employee checkout restriction (employees request assets, admins approve).
 *   **🏭 Warehouse/Location Management**: Log and track multiple storage facilities with auto-generated unique warehouse codes (e.g., `WH-001`).
 *   **🏷️ Category & Item Type Management**:
     *   **Categories**: Categorize inventory items (e.g., Laptops, Phones).
@@ -79,6 +79,19 @@ The codebase includes feature tests to verify CRUD functionality, product code g
 ```bash
 composer run test
 ```
+
+---
+
+## 🏗️ Architecture
+
+Standard Laravel MVC: Blade views + Tailwind/Vite on the frontend; controllers
+under `app/Http/Controllers`, form-request validation under
+`app/Http/Requests`, Eloquent models under `app/Models`. Admin-only routes sit
+behind the `admin` middleware in `routes/web.php`; employees use the
+requestable-assets / my-assets / my-requests routes. Categories carry a
+`kind` (asset/license/accessory/consumable/component) that drives dashboard
+counts and license handling, and each employee profile links to its login
+account by foreign key (`employees.user_id`).
 
 ---
 

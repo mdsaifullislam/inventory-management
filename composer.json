@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "mdsaifullislam/inventory-management",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Inventory and asset management system built with Laravel 13: products, warehouses, categories, employees, asset requests and CSV reporting.",
+    "keywords": ["laravel", "inventory", "asset-management"],
     "license": "MIT",
     "require": {
         "php": "^8.3",

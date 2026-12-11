@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EmployeeController extends Controller
 {
@@ -41,15 +43,27 @@ class EmployeeController extends Controller
     public function store(StoreEmployeeRequest $request)
     {
         $validated = $request->validated();
-        
-        $employee = Employee::create($validated);
 
-        \App\Models\User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
-            'role' => 'employee',
-        ]);
+        // Employee profile + login account are created atomically: a failure
+        // midway must not leave an orphan profile blocking the email.
+        DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
+                'role' => 'employee',
+            ]);
+
+            Employee::create([
+                'user_id' => $user->id,
+                'employee_id' => $validated['employee_id'] ?? null,
+                'name' => $validated['name'],
+                'department' => $validated['department'],
+                'designation' => $validated['designation'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+            ]);
+        });
 
         return redirect()->route('employees.index')->with('success', 'Employee registered successfully.');
     }
@@ -68,7 +82,7 @@ class EmployeeController extends Controller
             ->orderBy('name')
             ->get();
         
-        $user = \App\Models\User::where('email', $employee->email)->first();
+        $user = $employee->user;
         $requests = $user 
             ? \App\Models\ProductRequest::where('user_id', $user->id)->with('product')->latest()->get() 
             : collect();
@@ -78,19 +92,15 @@ class EmployeeController extends Controller
 
     public function update(UpdateEmployeeRequest $request, Employee $employee)
     {
-        $oldEmail = $employee->email;
-        $employee->update($request->validated());
+        DB::transaction(function () use ($request, $employee) {
+            $employee->update($request->validated());
 
-        if ($oldEmail !== $employee->email) {
-            \App\Models\User::where('email', $oldEmail)->update([
+            // Sync the linked account by foreign key, never by email match.
+            $employee->user?->update([
                 'name' => $employee->name,
                 'email' => $employee->email,
             ]);
-        } else {
-            \App\Models\User::where('email', $employee->email)->update([
-                'name' => $employee->name,
-            ]);
-        }
+        });
 
         return redirect()->route('employees.index')->with('success', 'Employee updated successfully.');
     }
@@ -101,8 +111,12 @@ class EmployeeController extends Controller
             return redirect()->route('employees.index')->with('error', 'Cannot delete employee because they have assigned products.');
         }
 
-        \App\Models\User::where('email', $employee->email)->delete();
-        $employee->delete();
+        DB::transaction(function () use ($employee) {
+            // Delete only the account actually linked to this employee; an
+            // unrelated account that happens to share the email is untouched.
+            $employee->user?->delete();
+            $employee->delete();
+        });
 
         return redirect()->route('employees.index')->with('success', 'Employee deleted successfully.');
     }

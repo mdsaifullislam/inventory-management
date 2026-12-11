@@ -1,2 +1,0 @@
-<?php
-echo "write works";

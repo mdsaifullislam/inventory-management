@@ -42,6 +42,8 @@ class User extends Authenticatable
 
     public function employee()
     {
-        return $this->hasOne(Employee::class, 'email', 'email');
+        // Linked by foreign key (employees.user_id), not by matching email
+        // strings, so renaming/reusing an email cannot re-link accounts.
+        return $this->hasOne(Employee::class, 'user_id');
     }
 }

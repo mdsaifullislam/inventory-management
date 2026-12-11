@@ -22,6 +22,8 @@ class ProductRequestController extends Controller
 
     public function approve(Request $request, ProductRequest $productRequest)
     {
+        $request->validate(['notes' => ['nullable', 'string', 'max:1000']]);
+
         if ($productRequest->status !== 'Pending') {
             return redirect()->back()->with('error', 'This request has already been processed.');
         }
@@ -109,6 +111,8 @@ class ProductRequestController extends Controller
 
     public function reject(Request $request, ProductRequest $productRequest)
     {
+        $request->validate(['notes' => ['nullable', 'string', 'max:1000']]);
+
         if ($productRequest->status !== 'Pending') {
             return redirect()->back()->with('error', 'This request has already been processed.');
         }

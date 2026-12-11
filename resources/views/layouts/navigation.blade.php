@@ -139,7 +139,7 @@
             @else
                 <div class="px-4 py-3 space-y-2">
                     <a href="{{ route('login') }}" class="block text-sm font-medium text-gray-700">{{ __('Log in') }}</a>
-                    @if (Route::has('register'))
+                    @if (Route::has('register') && config('app.registration_enabled'))
                         <a href="{{ route('register') }}" class="block text-sm font-medium text-gray-700">{{ __('Register') }}</a>
                     @endif
                 </div>

@@ -23,7 +23,7 @@
                         <a href="{{ route('login') }}" class="rounded-lg bg-cyan-500 px-5 py-3 text-center font-semibold text-slate-950 transition hover:bg-cyan-400">
                             Sign in
                         </a>
-                        @if (Route::has('register'))
+                        @if (Route::has('register') && config('app.registration_enabled'))
                             <a href="{{ route('register') }}" class="rounded-lg border border-slate-700 px-5 py-3 text-center font-semibold text-slate-100 transition hover:bg-slate-800">
                                 Create account
                             </a>
@@ -33,11 +33,16 @@
             </div>
 
             <div class="mt-10 grid gap-4 md:grid-cols-3">
+                {{-- Demo credentials are shown for local evaluation only —
+                     never on a production deployment. --}}
+                @if (in_array(config('app.env'), ['local', 'testing'], true))
                 <div class="rounded-2xl border border-slate-800 bg-slate-800/70 p-5">
-                    <h2 class="font-semibold text-white">Demo account</h2>
-                    <p class="mt-2 text-sm text-slate-400">Email: test@example.com</p>
-                    <p class="text-sm text-slate-400">Password: password</p>
+                    <h2 class="font-semibold text-white">Demo accounts (local only)</h2>
+                    <p class="mt-2 text-sm text-slate-400">Admin: {{ config('app.admin_email') }} / {{ config('app.admin_password') ? '(ADMIN_PASSWORD from .env)' : 'password' }}</p>
+                    <p class="text-sm text-slate-400">Employee: test@example.com / password</p>
+                    <p class="mt-2 text-sm text-slate-400">Seeded by <code>php artisan db:seed</code>. This card is hidden outside local/testing.</p>
                 </div>
+                @endif
                 <div class="rounded-2xl border border-slate-800 bg-slate-800/70 p-5">
                     <h2 class="font-semibold text-white">Inventory tools</h2>
                     <p class="mt-2 text-sm text-slate-400">Create products, assign warehouses, and keep categories organized.</p>

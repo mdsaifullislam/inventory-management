@@ -11,7 +11,7 @@ A modern, full-featured web application built on **Laravel 13**, **Tailwind CSS*
 
 ## 🚀 Key Features
 
-*   **🌐 Public Landing Page**: A responsive, dark-themed guest portal for user registration and demo account login. Logged-in users are automatically redirected straight to the main app dashboard.
+*   **🌐 Public Landing Page**: A responsive, dark-themed guest portal with demo account login. Public self-registration is **disabled by default** (internal system) — accounts are created by an administrator, or set `REGISTRATION_ENABLED=true` to allow it. Logged-in users are automatically redirected straight to the main app dashboard.
 *   **📊 Premium Interactive Dashboard**: Displays key inventory metrics (total products, warehouses, categories, and item types), a visual breakdown of products per item type, and a table of the latest products added.
 *   **📦 Advanced Stock Level Controls & Safety Thresholds**:
     *   Set **Safety Stock** limits and track **Available Stock** on a per-product basis.
@@ -24,7 +24,7 @@ A modern, full-featured web application built on **Laravel 13**, **Tailwind CSS*
 *   **⚙️ Dynamic Product Code Generation**: Automatically generates formatted product codes (e.g., `ELEC0001`, `ACC0001`) in real-time on the frontend based on the selected Item Type prefix, enforced securely on the backend model lifecycle.
 *   **👥 Employee Directory**: CRUD interface for managing employee profiles, departments, designations, and contacts, complete with auto-generated employee IDs (e.g., `EMP-001`).
 *   **📈 Reporting & Data Export**: Review stock distribution across warehouses and categories, and export the entire product inventory as a clean, downloadable CSV file.
-*   **🔒 Security & Authentication**: Robust user registration, login, session management, and profile controls powered by Laravel Breeze.
+*   **🔒 Security & Authentication**: Login, session management, and profile controls powered by Laravel Breeze, with admin/employee role separation. Public registration is off unless `REGISTRATION_ENABLED=true`.
 
 ---
 
@@ -60,7 +60,7 @@ You can set up the entire project, including migrations and asset compilation, u
     ```bash
     php artisan db:seed
     ```
-    *This creates a default test user (`test@example.com` / password configured through Breeze or register a new one) along with sample warehouses, categories, item types, products, and employees.*
+    *This creates an administrator account (`admin@example.com` / `password` by default — in production the seeder refuses to create an admin until a strong `ADMIN_PASSWORD` is set in `.env`) and — locally only, never in production — a demo employee (`test@example.com` / `password`), along with sample warehouses, categories, item types, and products. Re-running the seeder never resets an existing admin's password.*
 
 3.  **Run the local development server**:
     ```bash
